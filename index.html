@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>Rumi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%230a0a0a'/%3E%3C/svg%3E">
+<style>
+html{background:#fff}
+body{margin:0}
+.site-msg{max-width:38ch;margin:22vh auto 0;padding:0 20px;text-align:center;color:#5b6070;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+</style>
+</head><body>
+<script>
+(async () => {
+  const say = (text) => {
+    const p = document.createElement("p");
+    p.className = "site-msg";
+    p.textContent = text;
+    document.body.replaceChildren(p);
+  };
+  // The key is the part of the address after #. Browsers never send that part to a server.
+  const key = location.hash.slice(1);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return say("This page opens only with its full link.");
+  let page;
+  try {
+    const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const res = await fetch("data.bin", { cache: "no-cache" });
+    if (!res.ok) throw new Error("no page");
+    const buf = new Uint8Array(await res.arrayBuffer());
+    page = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.subarray(0, 12) }, k, buf.subarray(12)));
+  } catch (e) {
+    return say("This link is no longer valid, or part of it is missing.");
+  }
+  document.open();
+  document.write(page);
+  document.close();
+})();
+</script>
+</body></html>
